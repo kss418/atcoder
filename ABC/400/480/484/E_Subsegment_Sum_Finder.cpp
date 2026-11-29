@@ -1,0 +1,163 @@
+#include <bits/stdc++.h>
+#define fastio cin.tie(0), cout.tie(0), ios::sync_with_stdio(0);
+#define all(x) (x).begin(), (x).end()
+#define x first 
+#define y second
+using namespace std; using ll = long long; using u64 = uint64_t;
+using ld = long double; using pld = pair<ld, ld>;
+using i128 = __int128_t; using f128 = __float128; 
+using pll = pair<ll, ll>; using tll = tuple<ll, ll, ll>;
+ll n, m, k, t = 1; string s;
+
+constexpr ll INF = 0x3f3f3f3f3f3f3f3f;
+constexpr ll MINF = 0xc0c0c0c0c0c0c0c0;
+constexpr ll MAX = 301010; // SET MAX SIZE
+constexpr ll MOD = 998244353;
+ll pre[MAX], a[MAX], result;
+
+struct monoid{
+    struct node {
+        ll v;
+        node(ll v) : v(v){}
+    };
+    static node id(){ return {0}; }
+    static node leaf(){ return {0}; }
+    static node op(const node& l, const node& r){
+        return {
+            l.v + r.v
+        };
+    }
+};
+
+template <class policy = monoid>
+class _pst{
+protected:
+    bool base;
+public:
+    using node = typename policy::node;
+    node op(const node& l, const node& r) const{ return policy::op(l, r); }
+    node id() const{ return policy::id(); }
+protected:
+    vector <int> lv, rv;
+    vector <node> seg;
+    ll n;
+private:
+    int clone(int idx){
+        int l = lv[idx], r = rv[idx];
+        node v = seg[idx];
+
+        lv.push_back(l); rv.push_back(r);
+        seg.push_back(v);
+        return (int)seg.size() - 1;
+    }
+
+    int set(int idx, ll s, ll e, ll pos, const node& v){
+        int cur = clone(idx);
+        if(s == e){ seg[cur] = v; return cur; }
+        ll m = midpoint(s, e);
+        if(pos <= m) lv[cur] = set(lv[cur], s, m, pos, v);
+        else rv[cur] = set(rv[cur], m + 1, e, pos, v);
+        seg[cur] = op(seg[lv[cur]], seg[rv[cur]]);
+        return cur;
+    }
+
+    node query(int idx, ll s, ll e, ll l, ll r) const{
+        if(!idx || r < s || e < l) return id();
+        if(l <= s && e <= r) return seg[idx];
+        ll m = midpoint(s, e);
+        node ln = query(lv[idx], s, m, l, r);
+        node rn = query(rv[idx], m + 1, e, l, r);
+        return op(ln, rn);
+    }
+
+    template<class F>
+    ll bisect(int idx, ll s, ll e, ll p, bool right, const F& f, node& v) const{
+        if(right && e < p) return p - 1;
+        if(!right && p < s) return p + 1;
+        if(!idx) return right ? e : s;
+        if((right && p <= s) || (!right && e <= p)){
+            node nxt = right ? op(v, seg[idx]) : op(seg[idx], v);
+            if(f(nxt)){ v = nxt; return right ? e : s; }
+            if(s == e) return right ? s - 1 : s + 1;
+        }
+        ll m = midpoint(s, e);
+        if(right){
+            ll ret = bisect(lv[idx], s, m, p, right, f, v);
+            if(ret < m) return ret;
+            return bisect(rv[idx], m + 1, e, p, right, f, v);
+        }
+        ll ret = bisect(rv[idx], m + 1, e, p, right, f, v);
+        if(ret > m + 1) return ret;
+        return bisect(lv[idx], s, m, p, right, f, v);
+    }
+public:
+    _pst(ll n = 0, bool base = 1){ clear(n, base); }
+
+    void clear(ll n, bool base = 1){
+        this->n = n; this->base = base;
+        lv.assign(1, 0); rv.assign(1, 0);
+        seg.assign(1, id());
+    }
+
+    int node_count() const{
+        return (int)seg.size() - 1;
+    }
+
+    int set(int rt, ll idx, const node& v){ // O(log n)
+        assert(base <= idx && idx <= n);
+        return set(rt, base, n, idx, v);
+    }
+
+    node get(int rt, ll idx) const{ // O(log n)
+        return query(rt, idx, idx);
+    }
+
+    node query(int rt, ll l, ll r) const{ // O(log n)
+        l = max((ll)base, l); r = min(n, r);
+        if(l > r) return id();
+        return query(rt, base, n, l, r);
+    }
+
+    template<class F>
+    ll max_right(int rt, ll l, const F& f) const{
+        assert(base <= l && l <= n + 1); assert(f(id()));
+        if(l > n) return n;
+        node v = id();
+        return bisect(rt, base, n, l, 1, f, v);
+    }
+
+    template<class F>
+    ll min_left(int rt, ll r, const F& f) const{
+        assert(base - 1 <= r && r <= n); assert(f(id()));
+        if(r < base) return base;
+        node v = id();
+        return bisect(rt, base, n, r, 0, f, v);
+    }
+}; _pst pst;
+
+ll tf(ll v){
+    return v + (ll)1e18;
+}
+
+void run(){
+    cin >> n >> m >> k; _pst pst(2e18 + 3);
+    for(int i = 1;i <= n;i++) cin >> a[i];
+
+    ll rt = pst.set(0, tf(0), 1);
+    for(int i = 1;i <= n;i++){
+        pre[i] = pre[i - 1] + a[i];
+        result += pst.query(rt, tf(pre[i] - k), tf(pre[i] - m)).v;
+
+        ll tmp = pst.query(rt, tf(pre[i]), tf(pre[i])).v;
+        rt = pst.set(rt, tf(pre[i]), tmp + 1);
+    }
+
+    cout << result;
+}
+
+int main() {
+    fastio; // cin >> t;
+    while(t--) run(); 
+
+    return 0;
+}
