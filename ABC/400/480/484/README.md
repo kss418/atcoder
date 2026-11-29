@@ -2,14 +2,14 @@
 
 ## Solutions
 
-A / Rating : $-$ / Math
+A / Rating : $16$ / Math
 
-B / Rating : $-$ / Implementation
+B / Rating : $27$ / Implementation
 
-C / Rating : $-$ / Implementation, Simulation
+C / Rating : $480$ / Implementation, Simulation
 
-D / Rating : $-$ / Math, Ad_Hoc
+D / Rating : $938$ / Math, Ad_Hoc
 
-E / Rating : $-$ / Prefix_Sum, Segment_Tree
+E / Rating : $1159$ / Prefix_Sum, Segment_Tree
 
-F / Rating : $-$ / Segment_Tree
+F / Rating : $1280$ / Segment_Tree
